@@ -1,0 +1,6 @@
+.DS_Store
+.sf/
+.sfdx/
+.localdevserver/
+coverage/
+node_modules/
