@@ -3,7 +3,7 @@
     <apiVersion>65.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>Agentforce Deflection Dashboard</masterLabel>
-    <description>Telemetry-backed Agentforce deflection dashboard across channels</description>
+    <description>Data Cloud-backed Agentforce analytics for deflection and operational outcomes</description>
     <targets>
         <target>lightning__AppPage</target>
         <target>lightning__HomePage</target>
@@ -11,7 +11,7 @@
     </targets>
     <targetConfigs>
         <targetConfig targets="lightning__AppPage,lightning__HomePage,lightning__RecordPage">
-            <property name="title" type="String" label="Title" default="Agentforce Deflection Telemetry" />
+            <property name="title" type="String" label="Title" default="Agentforce Analytics" />
             <property name="sessionInsightsUrlTemplate" type="String" label="Session Insights URL Template" />
         </targetConfig>
     </targetConfigs>

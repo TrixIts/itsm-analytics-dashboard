@@ -6,7 +6,7 @@
 
 > Hey everyone. Quick video to show something I built that's been coming up a lot in demos.
 >
-> The question I kept getting from customers was: *how do I know how well Agentforce is actually working?* I'd usually pull up the Intelligence Hub or Agentforce Studio Insights — and those are solid — but for a specific ITSM deflection story, they didn't quite get there. The customers wanted to know: is the agent actually deflecting incidents? How often? Which topics? Which channel?
+> The question I kept getting from customers was: *how do I know how well Agentforce is actually working?* I'd usually pull up the Intelligence Hub or Agentforce Studio Insights — and those are solid — but for a specific ITSM deflection story, they didn't quite get there. The customers wanted to know: is the agent actually deflecting incidents? How often? Which subagents? Which channel?
 >
 > The raw data is all there in Data Cloud. The problem is standard Salesforce reports can't query those telemetry DMOs, and I didn't want to stand up a Tableau license just for a dashboard. So I built one in an LWC.
 

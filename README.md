@@ -2,7 +2,7 @@
 
 A focused Salesforce DX repo for a reusable Agentforce analytics dashboard built for ITSM demo and observability stories.
 
-This package surfaces raw Agentforce session telemetry from Data Cloud and presents it in a Lightning Web Component with outcome-based classification across channels, agents, topics, and recent sessions.
+This package surfaces raw Agentforce session telemetry from Data Cloud and presents it in a Lightning Web Component with outcome-based classification across channels, agents, subagents, and recent sessions.
 
 ## What This Includes
 
@@ -13,10 +13,11 @@ This package surfaces raw Agentforce session telemetry from Data Cloud and prese
 
 ## Highlights
 
-- Cross-channel telemetry view for Voice, Slack, Web, and other messaging channels
-- Session outcome classification for likely deflected, escalated, workflow follow-up, incident or case signal, dropped, and unresolved sessions
-- Channel, agent, and topic breakdowns
-- Recent session table with deep links into Agentforce Studio Insights
+- Salesforce-native tabbed UI for Overview, Agent Effectiveness, and Session Explorer
+- Overview channel and agent bars plus Agent Effectiveness subagent bars, sortable by deflection rate or name
+- Responsive Session Explorer with live search, outcome filtering, sortable columns, and Agentforce Studio Insights links
+- Data Cloud provenance for raw Agentforce telemetry and outcome-based session classification
+- Jest coverage for rendering, navigation, sorting, filtering, and timeframe changes
 - Lightweight SFDX layout so you can deploy only this asset
 
 ## Repo Structure

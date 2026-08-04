@@ -1,263 +1,527 @@
 <template>
-    <lightning-card title={title} icon-name="utility:dashboard">
-        <div slot="actions" class="slds-grid slds-gutters_x-small">
-            <lightning-button
-                label="Reset"
-                variant="neutral"
-                onclick={handleResetFilters}
-            ></lightning-button>
-            <lightning-button-icon
-                icon-name="utility:refresh"
-                alternative-text="Refresh"
-                title="Refresh"
-                onclick={handleRefresh}
-            ></lightning-button-icon>
+  <article class="analytics-shell">
+    <header class="analytics-header">
+      <div class="analytics-heading">
+        <span class="analytics-mark" aria-hidden="true">
+          <lightning-icon
+            icon-name="utility:chart"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+        </span>
+        <div>
+          <p class="analytics-eyebrow">Agent Analytics</p>
+          <h1 class="analytics-title">{title}</h1>
         </div>
+      </div>
+      <div class="header-actions">
+        <span class="source-badge">
+          <lightning-icon
+            icon-name="utility:database"
+            size="xx-small"
+          ></lightning-icon>
+          Data Cloud telemetry
+        </span>
+        <lightning-helptext content={methodologyNote}></lightning-helptext>
+        <lightning-button-icon
+          icon-name="utility:refresh"
+          alternative-text="Refresh analytics"
+          title="Refresh analytics"
+          variant="border-filled"
+          onclick={handleRefresh}
+        ></lightning-button-icon>
+      </div>
+    </header>
 
-        <div class="slds-p-around_medium dashboard-shell">
-            <div class="telemetry-banner slds-m-bottom_medium">
-                <div class="banner-title-row">
-                    <lightning-icon
-                        icon-name="utility:insights"
-                        size="x-small"
-                        class="banner-title-icon"
-                    ></lightning-icon>
-                    <div class="banner-title-stack">
-                        <p class="banner-title">Telemetry-derived deflection view</p>
-                        <p class="banner-subtitle">Session-based proxy across channels, agents, topics, operational follow-up, and incomplete sessions.</p>
-                    </div>
-                    <lightning-helptext
-                        content={methodologyNote}
-                        class="banner-helptext"
-                    ></lightning-helptext>
+    <section class="filter-bar" aria-label="Analytics filters">
+      <span class="filter-lead">Filter by:</span>
+      <div class="filter-field">
+        <span class="filter-field__label" aria-hidden="true">Agent</span>
+        <div class="filter-control">
+          <lightning-combobox
+            name="agent"
+            label="Agent"
+            variant="label-hidden"
+            value={selectedAgentValue}
+            options={agentOptions}
+            onchange={handleAgentChange}
+          ></lightning-combobox>
+        </div>
+      </div>
+      <div class="filter-field">
+        <span class="filter-field__label" aria-hidden="true">Timeframe</span>
+        <div class="filter-control">
+          <lightning-combobox
+            data-id="timeframe-filter"
+            name="days"
+            label="Timeframe"
+            variant="label-hidden"
+            value={selectedDays}
+            options={dayOptions}
+            onchange={handleDaysChange}
+          ></lightning-combobox>
+        </div>
+      </div>
+      <div class="filter-field">
+        <span class="filter-field__label" aria-hidden="true">Channel</span>
+        <div class="filter-control">
+          <lightning-combobox
+            name="channel"
+            label="Channel"
+            variant="label-hidden"
+            value={selectedChannelValue}
+            options={channelOptions}
+            onchange={handleChannelChange}
+          ></lightning-combobox>
+        </div>
+      </div>
+      <lightning-button
+        class="reset-button"
+        label="Reset"
+        variant="base"
+        onclick={handleResetFilters}
+      ></lightning-button>
+    </section>
+
+    <nav class="analytics-tabs" role="tablist" aria-label="Analytics views">
+      <button
+        class={overviewTabClass}
+        type="button"
+        role="tab"
+        aria-selected={isOverviewTab}
+        aria-controls="overview-panel"
+        data-tab="overview"
+        onclick={handleTabSelect}
+        onkeydown={handleTabKeydown}
+      >
+        Overview
+      </button>
+      <button
+        class={effectivenessTabClass}
+        type="button"
+        role="tab"
+        aria-selected={isEffectivenessTab}
+        aria-controls="effectiveness-panel"
+        data-tab="effectiveness"
+        onclick={handleTabSelect}
+        onkeydown={handleTabKeydown}
+      >
+        Agent Effectiveness
+      </button>
+      <button
+        class={sessionsTabClass}
+        type="button"
+        role="tab"
+        aria-selected={isSessionsTab}
+        aria-controls="sessions-panel"
+        data-tab="sessions"
+        onclick={handleTabSelect}
+        onkeydown={handleTabKeydown}
+      >
+        Session Explorer
+      </button>
+    </nav>
+
+    <main class="analytics-content">
+      <template if:true={isLoading}>
+        <div class="loading-panel" aria-live="polite">
+          <lightning-spinner
+            alternative-text="Loading telemetry"
+            size="medium"
+          ></lightning-spinner>
+        </div>
+      </template>
+
+      <template if:true={errorMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-theme_error content-state"
+          role="alert"
+        >
+          <span class="slds-assistive-text">Error</span>
+          <h2>{errorMessage}</h2>
+        </div>
+      </template>
+
+      <template if:true={hasEmptyState}>
+        <div class="empty-state content-state">
+          <lightning-icon
+            icon-name="utility:search"
+            size="small"
+          ></lightning-icon>
+          <p class="empty-title">No matching telemetry</p>
+          <p>{dashboard.emptyStateMessage}</p>
+        </div>
+      </template>
+
+      <template if:true={hasData}>
+        <template if:true={isOverviewTab}>
+          <div id="overview-panel" role="tabpanel">
+            <section
+              class="section-block"
+              aria-labelledby="performance-heading"
+            >
+              <div class="section-heading">
+                <div>
+                  <h2 id="performance-heading">Performance Overview</h2>
+                  <p>
+                    IT Employee Assistant outcomes for the current Data Cloud
+                    scope.
+                  </p>
                 </div>
-                <p class="banner-copy">{pageSummary}</p>
-                <div class="banner-meta-row">
-                    <span class="telemetry-chip">Raw SSOT telemetry</span>
-                    <span class="telemetry-chip">{selectedWindowLabel}</span>
-                    <span class="telemetry-chip">{selectedChannelLabel}</span>
-                    <span class="telemetry-chip">{selectedAgentLabel}</span>
-                    <span class="telemetry-chip">Updated {lastUpdatedLabel}</span>
-                </div>
-            </div>
+                <span class="updated-label">Updated {lastUpdatedLabel}</span>
+              </div>
 
-            <div class="filter-strip slds-m-bottom_medium">
-                <div class="slds-grid slds-wrap slds-gutters_small">
-                    <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-12">
-                        <lightning-combobox
-                            name="days"
-                            label="Date Window"
-                            value={selectedDays}
-                            options={dayOptions}
-                            onchange={handleDaysChange}
-                        ></lightning-combobox>
+              <div class="metric-grid">
+                <template for:each={dashboard.summaryTiles} for:item="tile">
+                  <article key={tile.key} class="metric-card">
+                    <div class="metric-card__heading">
+                      <div>
+                        <p class="metric-label">{tile.label}</p>
+                        <p class="metric-period">Current scope</p>
+                      </div>
+                      <span class={tile.iconClass}>
+                        <lightning-icon
+                          icon-name={tile.iconName}
+                          size="xx-small"
+                        ></lightning-icon>
+                      </span>
                     </div>
-                    <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
-                        <lightning-combobox
-                            name="channel"
-                            label="Channel"
-                            value={selectedChannelValue}
-                            options={channelOptions}
-                            onchange={handleChannelChange}
-                        ></lightning-combobox>
+                    <div class="metric-value">
+                      <template if:true={tile.isPercent}>
+                        <lightning-formatted-number
+                          value={tile.value}
+                          format-style="percent"
+                          maximum-fraction-digits="1"
+                        ></lightning-formatted-number>
+                      </template>
+                      <template if:false={tile.isPercent}>
+                        <lightning-formatted-number
+                          value={tile.value}
+                        ></lightning-formatted-number>
+                      </template>
                     </div>
-                    <div class="slds-col slds-size_1-of-1 slds-medium-size_5-of-12">
-                        <lightning-combobox
-                            name="agent"
-                            label="Agent"
-                            value={selectedAgentValue}
-                            options={agentOptions}
-                            onchange={handleAgentChange}
-                        ></lightning-combobox>
-                    </div>
-                </div>
-            </div>
-
-            <template if:true={isLoading}>
-                <div class="loading-panel">
-                    <lightning-spinner alternative-text="Loading telemetry" size="medium"></lightning-spinner>
-                </div>
-            </template>
-
-            <template if:true={errorMessage}>
-                <div class="slds-notify slds-notify_alert slds-theme_error slds-m-bottom_medium" role="alert">
-                    <span class="slds-assistive-text">Error</span>
-                    <h2>{errorMessage}</h2>
-                </div>
-            </template>
-
-            <template if:true={hasEmptyState}>
-                <div class="empty-state slds-box slds-theme_default">
-                    <lightning-icon icon-name="utility:search" size="small" class="slds-m-bottom_small"></lightning-icon>
-                    <p class="slds-text-heading_small slds-m-bottom_x-small">No matching telemetry</p>
-                    <p class="slds-text-body_regular">{dashboard.emptyStateMessage}</p>
-                </div>
-            </template>
-
-            <template if:true={hasData}>
-                <section class="dashboard-section slds-m-bottom_medium">
-                    <div class="section-header">
-                        <p class="section-title">Summary</p>
-                        <p class="section-copy">Core outcome metrics for the current scope.</p>
-                    </div>
-                    <div class="metric-grid">
-                        <template for:each={dashboard.summaryTiles} for:item="tile">
-                            <article key={tile.key} class={tile.themeClass}>
-                                <div class="metric-header">
-                                    <lightning-icon
-                                        icon-name={tile.iconName}
-                                        size="x-small"
-                                        class="metric-icon"
-                                    ></lightning-icon>
-                                    <span class="metric-label">{tile.label}</span>
-                                </div>
-                                <div class="metric-value">
-                                    <template if:true={tile.isPercent}>
-                                        <lightning-formatted-number
-                                            value={tile.value}
-                                            format-style="percent"
-                                            maximum-fraction-digits="1"
-                                        ></lightning-formatted-number>
-                                    </template>
-                                    <template if:false={tile.isPercent}>
-                                        <lightning-formatted-number value={tile.value}></lightning-formatted-number>
-                                    </template>
-                                </div>
-                                <p class="metric-helper">{tile.helperText}</p>
-                            </article>
-                        </template>
-                    </div>
-                </section>
-
-                <section class="dashboard-section slds-m-bottom_medium">
-                    <div class="section-header">
-                        <p class="section-title">Supporting Signals</p>
-                        <p class="section-copy">Additional telemetry that explains operational follow-up, incomplete sessions, and positive closure hints.</p>
-                    </div>
-                    <div class="support-grid">
-                        <template for:each={dashboard.supportingTiles} for:item="tile">
-                            <article key={tile.key} class="support-tile">
-                                <p class="support-label">{tile.label}</p>
-                                <p class="support-value">{tile.value}</p>
-                                <p class="support-helper">{tile.helperText}</p>
-                            </article>
-                        </template>
-                    </div>
-                </section>
-
-                <div class="insight-grid slds-m-bottom_medium">
-                    <section class="panel-card panel-card_channel">
-                        <div class="panel-header">
-                            <p class="slds-text-heading_small">Deflection by Channel</p>
-                            <p class="panel-copy">
-                                Session-based proxy rate for likely deflected sessions in each channel.
-                            </p>
-                        </div>
-                        <template for:each={dashboard.channelMetrics} for:item="metric">
-                            <div key={metric.channel} class="bar-row">
-                                <div class="bar-row__meta">
-                                    <div>
-                                        <p class="bar-row__label">{metric.label}</p>
-                                        <p class="bar-row__detail">{metric.detailLabel}</p>
-                                    </div>
-                                    <div class="bar-row__stats">
-                                        <span class="bar-row__rate">
-                                            <lightning-formatted-number
-                                                value={metric.likelyDeflectionRate}
-                                                format-style="percent"
-                                                maximum-fraction-digits="1"
-                                            ></lightning-formatted-number>
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="bar-track">
-                                    <span class="bar-fill" style={metric.barStyle}></span>
-                                </div>
-                            </div>
-                        </template>
-                    </section>
-
-                    <section class="panel-card panel-card_agent">
-                        <div class="panel-header">
-                            <p class="slds-text-heading_small">Sessions by Agent</p>
-                            <p class="panel-copy">
-                                Agent traffic for the selected scope, including operational follow-up and incomplete sessions where present.
-                            </p>
-                        </div>
-                        <template for:each={dashboard.agentMetrics} for:item="metric">
-                            <div key={metric.agentApiName} class="bar-row">
-                                <div class="bar-row__meta">
-                                    <div>
-                                        <p class="bar-row__label">{metric.label}</p>
-                                        <p class="bar-row__detail">{metric.detailLabel}</p>
-                                    </div>
-                                    <div class="bar-row__stats">
-                                        <span class="bar-row__rate">
-                                            <lightning-formatted-number
-                                                value={metric.likelyDeflectionRate}
-                                                format-style="percent"
-                                                maximum-fraction-digits="1"
-                                            ></lightning-formatted-number>
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="bar-track">
-                                    <span class="bar-fill bar-fill_agent" style={metric.barStyle}></span>
-                                </div>
-                            </div>
-                        </template>
-                    </section>
-                </div>
-
-                <section class="panel-card panel-card_fullwidth panel-card_topic slds-m-bottom_medium">
-                    <div class="panel-header">
-                        <p class="slds-text-heading_small">Topic Hotspots</p>
-                        <p class="panel-copy">
-                            Top topics by turn volume for the selected scope.
-                        </p>
-                    </div>
-                    <template for:each={dashboard.topicMetrics} for:item="metric">
-                        <div key={metric.topic} class="bar-row">
-                            <div class="bar-row__meta">
-                                <div>
-                                    <p class="bar-row__label">{metric.topic}</p>
-                                    <p class="bar-row__detail">{metric.detailLabel}</p>
-                                </div>
-                                <div class="bar-row__stats">
-                                    <span class="bar-row__rate">
-                                        <lightning-formatted-number
-                                            value={metric.likelyDeflectionRate}
-                                            format-style="percent"
-                                            maximum-fraction-digits="1"
-                                        ></lightning-formatted-number>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="bar-track">
-                                <span class="bar-fill bar-fill_topic" style={metric.barStyle}></span>
-                            </div>
-                        </div>
+                    <p class="metric-context">{tile.contextLabel}</p>
+                    <template if:true={tile.hasMeter}>
+                      <div
+                        class="metric-meter"
+                        role="progressbar"
+                        aria-label={tile.meterAriaLabel}
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow={tile.meterValue}
+                      >
+                        <span
+                          class={tile.meterClass}
+                          style={tile.meterStyle}
+                        ></span>
+                      </div>
                     </template>
+                    <p class="metric-helper">{tile.helperText}</p>
+                  </article>
+                </template>
+              </div>
+            </section>
+
+            <section class="section-block" aria-labelledby="usage-heading">
+              <div class="section-heading section-heading_panel">
+                <div>
+                  <h2 id="usage-heading">Agent Usage Overview</h2>
+                  <p>
+                    Deflection performance by customer entry point and serving
+                    agent.
+                  </p>
+                </div>
+                <div class="usage-controls">
+                  <span class="scope-label">{selectedWindowLabel}</span>
+                  <lightning-radio-group
+                    data-id="usage-sort"
+                    name="usageSort"
+                    label="Sort usage charts"
+                    variant="label-hidden"
+                    type="button"
+                    options={usageSortOptions}
+                    value={usageSortMode}
+                    onchange={handleUsageSortChange}
+                  ></lightning-radio-group>
+                </div>
+              </div>
+              <div class="comparison-panel">
+                <section class="chart-column" aria-labelledby="channel-heading">
+                  <div class="chart-header">
+                    <h3 id="channel-heading">Deflection by Channel</h3>
+                    <span>Proxy rate</span>
+                  </div>
+                  <template for:each={sortedChannelMetrics} for:item="metric">
+                    <div key={metric.channel} class="bar-row">
+                      <div class="bar-row__meta">
+                        <div>
+                          <p class="bar-row__label">{metric.label}</p>
+                          <p class="bar-row__detail">{metric.detailLabel}</p>
+                        </div>
+                        <span class="bar-row__rate">
+                          <lightning-formatted-number
+                            value={metric.likelyDeflectionRate}
+                            format-style="percent"
+                            maximum-fraction-digits="1"
+                          ></lightning-formatted-number>
+                        </span>
+                      </div>
+                      <div
+                        class="bar-track"
+                        role="progressbar"
+                        aria-label={metric.barAriaLabel}
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow={metric.barValue}
+                      >
+                        <span class="bar-fill" style={metric.barStyle}></span>
+                      </div>
+                    </div>
+                  </template>
                 </section>
 
-                <section class="panel-card panel-card_fullwidth panel-card_table">
-                    <div class="panel-header">
-                        <p class="slds-text-heading_small">Recent Sessions</p>
-                        <p class="panel-copy">{recentSessionsPanelCopy}</p>
-                        <p class="panel-meta">{recentSessionsCountLabel}</p>
+                <section class="chart-column" aria-labelledby="agent-heading">
+                  <div class="chart-header">
+                    <h3 id="agent-heading">Sessions by Agent</h3>
+                    <span>Proxy rate</span>
+                  </div>
+                  <template for:each={sortedAgentMetrics} for:item="metric">
+                    <div key={metric.agentApiName} class="bar-row">
+                      <div class="bar-row__meta">
+                        <div>
+                          <p class="bar-row__label">{metric.label}</p>
+                          <p class="bar-row__detail">{metric.detailLabel}</p>
+                        </div>
+                        <span class="bar-row__rate">
+                          <lightning-formatted-number
+                            value={metric.likelyDeflectionRate}
+                            format-style="percent"
+                            maximum-fraction-digits="1"
+                          ></lightning-formatted-number>
+                        </span>
+                      </div>
+                      <div
+                        class="bar-track"
+                        role="progressbar"
+                        aria-label={metric.barAriaLabel}
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow={metric.barValue}
+                      >
+                        <span class="bar-fill" style={metric.barStyle}></span>
+                      </div>
                     </div>
-                    <div class="datatable-shell">
-                        <lightning-datatable
-                            key-field="sessionId"
-                            data={dashboard.recentSessions}
-                            columns={sessionColumns}
-                            onrowaction={handleSessionRowAction}
-                            hide-checkbox-column
-                            resize-column-disabled
-                        ></lightning-datatable>
-                    </div>
+                  </template>
                 </section>
-            </template>
-        </div>
-    </lightning-card>
+              </div>
+            </section>
+
+            <aside class="telemetry-note">
+              <lightning-icon
+                icon-name="utility:insights"
+                size="x-small"
+              ></lightning-icon>
+              <div>
+                <p class="telemetry-note__title">
+                  Telemetry-derived deflection view
+                </p>
+                <p>{pageSummary}</p>
+              </div>
+              <div class="telemetry-note__scope">
+                <span>{selectedChannelLabel}</span>
+                <span>{selectedAgentLabel}</span>
+              </div>
+            </aside>
+          </div>
+        </template>
+
+        <template if:true={isEffectivenessTab}>
+          <div id="effectiveness-panel" role="tabpanel">
+            <section class="section-block" aria-labelledby="signals-heading">
+              <div class="section-heading">
+                <div>
+                  <h2 id="signals-heading">Effectiveness Signals</h2>
+                  <p>
+                    Supporting indicators behind follow-up, incomplete sessions,
+                    and positive closure.
+                  </p>
+                </div>
+              </div>
+              <div class="support-grid">
+                <template for:each={dashboard.supportingTiles} for:item="tile">
+                  <article key={tile.key} class="support-card">
+                    <p class="support-label">{tile.label}</p>
+                    <div class="support-value-row">
+                      <p class="support-value">{tile.value}</p>
+                      <span>{tile.rateLabel}</span>
+                    </div>
+                    <p class="support-helper">{tile.helperText}</p>
+                  </article>
+                </template>
+              </div>
+            </section>
+
+            <section class="section-block" aria-labelledby="explorer-heading">
+              <div class="section-heading">
+                <div>
+                  <h2 id="explorer-heading">Data Explorer</h2>
+                  <p>
+                    Subagents ranked by conversation volume with outcome
+                    context.
+                  </p>
+                </div>
+                <div class="usage-controls">
+                  <span class="scope-label">{selectedWindowLabel}</span>
+                  <lightning-radio-group
+                    data-id="effectiveness-sort"
+                    name="effectivenessSort"
+                    label="Sort subagent chart"
+                    variant="label-hidden"
+                    type="button"
+                    options={usageSortOptions}
+                    value={effectivenessSortMode}
+                    onchange={handleEffectivenessSortChange}
+                  ></lightning-radio-group>
+                </div>
+              </div>
+              <div class="explorer-panel">
+                <div class="explorer-tabs" aria-hidden="true">
+                  <span class="explorer-tab explorer-tab_active"
+                    >Subagents</span
+                  >
+                </div>
+                <div class="topic-chart">
+                  <div class="chart-header">
+                    <h3>Session Count and Deflection by Subagent</h3>
+                    <span>Proxy rate</span>
+                  </div>
+                  <template for:each={sortedTopicMetrics} for:item="metric">
+                    <div key={metric.topic} class="bar-row topic-row">
+                      <div class="bar-row__meta">
+                        <div>
+                          <p class="bar-row__label">{metric.topic}</p>
+                          <p class="bar-row__detail">{metric.detailLabel}</p>
+                        </div>
+                        <span class="bar-row__rate">
+                          <lightning-formatted-number
+                            value={metric.likelyDeflectionRate}
+                            format-style="percent"
+                            maximum-fraction-digits="1"
+                          ></lightning-formatted-number>
+                        </span>
+                      </div>
+                      <div
+                        class="bar-track"
+                        role="progressbar"
+                        aria-label={metric.barAriaLabel}
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow={metric.barValue}
+                      >
+                        <span class="bar-fill" style={metric.barStyle}></span>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </section>
+          </div>
+        </template>
+
+        <template if:true={isSessionsTab}>
+          <div id="sessions-panel" role="tabpanel">
+            <section class="section-block" aria-labelledby="sessions-heading">
+              <div class="section-heading">
+                <div>
+                  <h2 id="sessions-heading">Session Explorer</h2>
+                  <p>{recentSessionsPanelCopy}</p>
+                </div>
+                <span class="scope-label">{sessionCountSummary}</span>
+              </div>
+              <div class="table-panel">
+                <div class="session-toolbar">
+                  <div class="session-search">
+                    <lightning-input
+                      data-id="session-search"
+                      type="search"
+                      label="Search recent sessions"
+                      variant="label-hidden"
+                      placeholder="Search session, agent, topic, or result"
+                      value={sessionSearchTerm}
+                      oninput={handleSessionSearch}
+                    ></lightning-input>
+                  </div>
+                  <div class="session-result-filter">
+                    <lightning-combobox
+                      data-id="session-result-filter"
+                      name="sessionResult"
+                      label="Filter by outcome"
+                      variant="label-hidden"
+                      value={selectedSessionResult}
+                      options={sessionResultOptions}
+                      onchange={handleSessionResultChange}
+                    ></lightning-combobox>
+                  </div>
+                  <template if:true={hasSessionFilters}>
+                    <lightning-button
+                      label="Clear"
+                      variant="base"
+                      onclick={handleClearSessionFilters}
+                    ></lightning-button>
+                  </template>
+                </div>
+
+                <div
+                  class="session-summary"
+                  aria-label="Visible session outcomes"
+                >
+                  <template for:each={visibleSessionSummary} for:item="summary">
+                    <div key={summary.key} class="session-summary__item">
+                      <span class="session-summary__value"
+                        >{summary.value}</span
+                      >
+                      <span class="session-summary__label"
+                        >{summary.label}</span
+                      >
+                    </div>
+                  </template>
+                </div>
+
+                <template if:true={hasVisibleSessions}>
+                  <div class="session-table-scroll">
+                    <lightning-datatable
+                      key-field="sessionId"
+                      data={filteredRecentSessions}
+                      columns={sessionColumns}
+                      column-widths-mode="auto"
+                      sorted-by={sessionSortBy}
+                      sorted-direction={sessionSortDirection}
+                      onrowaction={handleSessionRowAction}
+                      onsort={handleSessionSort}
+                      hide-checkbox-column
+                    ></lightning-datatable>
+                  </div>
+                </template>
+
+                <template if:false={hasVisibleSessions}>
+                  <div class="session-empty-state">
+                    <lightning-icon
+                      icon-name="utility:search"
+                      size="small"
+                    ></lightning-icon>
+                    <div>
+                      <p>No recent sessions match these filters</p>
+                      <span
+                        >Adjust the search or outcome filter to continue.</span
+                      >
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </section>
+          </div>
+        </template>
+      </template>
+    </main>
+  </article>
 </template>
